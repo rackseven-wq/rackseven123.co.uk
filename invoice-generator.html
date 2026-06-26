@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Invoice Generator — RackSeven Technology</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --blue:#2563eb;--indigo:#4f46e5;--sky:#0ea5e9;
+  --bg:#f0f5ff;--white:#ffffff;--text:#0f172a;
+  --muted:#475569;--muted2:#94a3b8;--border:rgba(59,130,246,.15);
+  --border2:rgba(59,130,246,.25);--green:#16a34a;--red:#dc2626;
+  --head:'Outfit',sans-serif;--body:'Plus Jakarta Sans',sans-serif;
+}
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+body{font-family:var(--body);background:var(--bg);color:var(--text);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(37,99,235,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(37,99,235,.04) 1px,transparent 1px);background-size:48px 48px;z-index:0;pointer-events:none;}
+
+/* ── APP SHELL ── */
+.app{display:grid;grid-template-columns:420px 1fr;min-height:100vh;position:relative;z-index:1;}
+
+/* ── LEFT PANEL — FORM ── */
+.panel{background:var(--white);border-right:1.5px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;}
+.panel-header{padding:1.5rem 1.75rem 1.25rem;border-bottom:1.5px solid var(--border);position:sticky;top:0;background:var(--white);z-index:10;}
+.panel-logo{display:flex;align-items:center;gap:.4rem;margin-bottom:.1rem;}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--blue);display:inline-block;}
+.logo-text{font-family:var(--head);font-weight:800;font-size:1rem;color:var(--text);}
+.logo-sub{font-size:.6rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);}
+.panel-header h1{font-family:var(--head);font-size:1.25rem;font-weight:800;color:var(--text);margin-top:.6rem;}
+.panel-header p{font-size:.78rem;color:var(--muted);margin-top:.2rem;}
+
+.panel-body{padding:1.5rem 1.75rem;flex:1;display:flex;flex-direction:column;gap:1.5rem;}
+
+/* Form groups */
+.fg{display:flex;flex-direction:column;gap:.4rem;}
+.fg label{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+.fg input,.fg textarea,.fg select{width:100%;padding:.65rem .85rem;border:1.5px solid var(--border2);border-radius:8px;font-family:var(--body);font-size:.88rem;color:var(--text);background:var(--bg);transition:border-color .2s,box-shadow .2s;outline:none;resize:none;}
+.fg input:focus,.fg textarea:focus,.fg select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1);background:var(--white);}
+.fg textarea{min-height:70px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
+
+/* Section divider */
+.fdiv{display:flex;align-items:center;gap:.75rem;}
+.fdiv span{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);white-space:nowrap;}
+.fdiv::before,.fdiv::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* Line items */
+.line-items{display:flex;flex-direction:column;gap:.5rem;}
+.line-item{display:grid;grid-template-columns:1fr 70px 80px 28px;gap:.4rem;align-items:center;}
+.line-item input{padding:.5rem .6rem;font-size:.82rem;}
+.li-del{width:28px;height:28px;border:1.5px solid var(--border2);border-radius:6px;background:none;cursor:pointer;color:var(--muted2);font-size:.9rem;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+.li-del:hover{border-color:var(--red);color:var(--red);background:rgba(220,38,38,.05);}
+.li-header{display:grid;grid-template-columns:1fr 70px 80px 28px;gap:.4rem;margin-bottom:.1rem;}
+.li-header span{font-size:.68rem;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.05em;padding:0 .6rem;}
+.btn-add{background:none;border:1.5px dashed var(--border2);border-radius:8px;padding:.55rem;width:100%;font-size:.82rem;font-weight:600;color:var(--blue);cursor:pointer;transition:all .2s;font-family:var(--body);}
+.btn-add:hover{border-color:var(--blue);background:rgba(37,99,235,.04);}
+
+/* Payment methods */
+.pmethods{display:flex;flex-direction:column;gap:.6rem;}
+.pm-toggle{display:flex;align-items:center;gap:.6rem;cursor:pointer;}
+.pm-toggle input[type=checkbox]{width:16px;height:16px;accent-color:var(--blue);cursor:pointer;flex-shrink:0;}
+.pm-toggle span{font-size:.85rem;font-weight:600;color:var(--text);}
+.pm-fields{display:flex;flex-direction:column;gap:.4rem;padding-left:1.6rem;margin-top:.3rem;}
+.pm-fields input{font-size:.82rem;padding:.5rem .7rem;}
+
+/* Action buttons */
+.panel-actions{padding:1.25rem 1.75rem;border-top:1.5px solid var(--border);display:flex;gap:.75rem;position:sticky;bottom:0;background:var(--white);}
+.btn-pdf{flex:1;background:linear-gradient(135deg,var(--blue),var(--indigo));color:#fff;border:none;border-radius:10px;padding:.8rem;font-family:var(--head);font-weight:700;font-size:.9rem;cursor:pointer;transition:all .2s;box-shadow:0 4px 16px rgba(37,99,235,.3);}
+.btn-pdf:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(37,99,235,.4);}
+.btn-print{background:var(--bg);border:1.5px solid var(--border2);color:var(--blue);border-radius:10px;padding:.8rem 1.1rem;font-family:var(--head);font-weight:700;font-size:.9rem;cursor:pointer;transition:all .2s;}
+.btn-print:hover{border-color:var(--blue);background:rgba(37,99,235,.05);}
+
+/* ── RIGHT PANEL — PREVIEW ── */
+.preview{background:#e2e8f0;display:flex;align-items:flex-start;justify-content:center;padding:2.5rem;overflow-y:auto;}
+.preview-inner{width:100%;max-width:794px;}
+.preview-label{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#94a3b8;text-align:center;margin-bottom:1rem;}
+
+/* ── INVOICE DOCUMENT ── */
+#invoice-doc{background:#ffffff;width:794px;min-height:1123px;padding:0;box-shadow:0 8px 48px rgba(0,0,0,.12);border-radius:4px;overflow:hidden;font-family:'Plus Jakarta Sans',sans-serif;}
+
+.inv-top{background:linear-gradient(135deg,#eff6ff,#e0e7ff);padding:2.5rem 2.5rem 2rem;}
+.inv-top-row{display:flex;justify-content:space-between;align-items:flex-start;}
+.inv-logo-area{display:flex;align-items:center;gap:.5rem;}
+.inv-logo-dot{width:12px;height:12px;border-radius:50%;background:#2563eb;}
+.inv-logo-name{font-family:'Outfit',sans-serif;font-weight:900;font-size:1.5rem;color:#0f172a;letter-spacing:-.02em;}
+.inv-logo-sub{font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#2563eb;display:block;margin-top:-.1rem;}
+.inv-badge{background:#2563eb;color:#fff;font-family:'Outfit',sans-serif;font-weight:800;font-size:1.6rem;padding:.4rem 1.25rem;border-radius:10px;letter-spacing:.02em;}
+.inv-meta{display:flex;gap:3rem;margin-top:1.75rem;}
+.inv-meta-item label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;display:block;margin-bottom:.2rem;}
+.inv-meta-item span{font-size:.88rem;font-weight:600;color:#0f172a;}
+.inv-meta-item span.inv-num{color:#2563eb;font-family:'Outfit',sans-serif;font-weight:800;font-size:1rem;}
+
+.inv-body{padding:2rem 2.5rem;}
+
+/* From / To */
+.inv-parties{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-bottom:2rem;}
+.inv-party label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;display:block;margin-bottom:.5rem;}
+.inv-party-name{font-family:'Outfit',sans-serif;font-weight:800;font-size:1rem;color:#0f172a;margin-bottom:.2rem;}
+.inv-party-detail{font-size:.8rem;color:#475569;line-height:1.6;white-space:pre-line;}
+
+/* Table */
+.inv-table{width:100%;border-collapse:collapse;margin-bottom:1.5rem;}
+.inv-table th{background:#f8faff;border-bottom:2px solid rgba(37,99,235,.15);padding:.65rem .85rem;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#64748b;text-align:left;}
+.inv-table th:last-child,.inv-table td:last-child{text-align:right;}
+.inv-table th:nth-child(2),.inv-table td:nth-child(2){text-align:center;}
+.inv-table td{padding:.7rem .85rem;font-size:.85rem;color:#334155;border-bottom:1px solid rgba(59,130,246,.08);}
+.inv-table tr:last-child td{border-bottom:none;}
+.inv-table tbody tr:hover td{background:rgba(37,99,235,.02);}
+.td-desc{font-weight:600;color:#0f172a;}
+
+/* Totals */
+.inv-totals{display:flex;justify-content:flex-end;margin-bottom:2rem;}
+.inv-totals-box{width:260px;}
+.inv-total-row{display:flex;justify-content:space-between;padding:.4rem 0;font-size:.85rem;color:#475569;border-bottom:1px solid rgba(59,130,246,.08);}
+.inv-total-row.grand{border-top:2px solid #2563eb;border-bottom:none;margin-top:.4rem;padding-top:.65rem;}
+.inv-total-row.grand span{font-family:'Outfit',sans-serif;font-weight:900;font-size:1.15rem;color:#0f172a;}
+.inv-total-row.grand span:last-child{color:#2563eb;}
+
+/* Notes */
+.inv-notes{background:#f8faff;border:1.5px solid rgba(37,99,235,.12);border-radius:10px;padding:1rem 1.2rem;margin-bottom:1.75rem;}
+.inv-notes label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;display:block;margin-bottom:.4rem;}
+.inv-notes p{font-size:.82rem;color:#475569;line-height:1.6;}
+
+/* Payment methods */
+.inv-payment{margin-bottom:1.5rem;}
+.inv-payment label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;display:block;margin-bottom:.75rem;}
+.inv-pm-grid{display:flex;flex-wrap:wrap;gap:.75rem;}
+.inv-pm-card{background:#f8faff;border:1.5px solid rgba(37,99,235,.12);border-radius:8px;padding:.65rem 1rem;min-width:160px;}
+.inv-pm-card strong{font-size:.75rem;font-weight:700;color:#0f172a;display:block;margin-bottom:.2rem;}
+.inv-pm-card span{font-size:.75rem;color:#475569;display:block;line-height:1.5;}
+
+/* Footer strip */
+.inv-footer{background:linear-gradient(135deg,#2563eb,#4f46e5);padding:1rem 2.5rem;display:flex;justify-content:space-between;align-items:center;margin-top:auto;}
+.inv-footer span{color:rgba(255,255,255,.7);font-size:.75rem;}
+.inv-footer strong{color:#fff;font-weight:700;}
+
+/* ── PRINT STYLES ── */
+@media print{
+  body::before{display:none;}
+  .app{display:block;}
+  .panel{display:none;}
+  .preview{padding:0;background:none;}
+  .preview-inner{max-width:none;}
+  .preview-label{display:none;}
+  #invoice-doc{box-shadow:none;width:100%;border-radius:0;}
+  @page{margin:0;size:A4;}
+}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr;}
+  .preview{display:none;}
+  .panel-actions{flex-direction:column;}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ── LEFT: FORM PANEL ── -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-logo">
+        <span class="logo-dot"></span>
+        <div>
+          <span class="logo-text">RackSeven</span>
+          <span class="logo-sub">Technology</span>
+        </div>
+      </div>
+      <h1>Invoice Generator</h1>
+      <p>Fill in the details — preview updates live.</p>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- Invoice Meta -->
+      <div class="fdiv"><span>Invoice Details</span></div>
+      <div class="row2">
+        <div class="fg">
+          <label>Invoice Number</label>
+          <input type="text" id="inv-num" value="INV-001" oninput="update()"/>
+        </div>
+        <div class="fg">
+          <label>Issue Date</label>
+          <input type="date" id="inv-date" oninput="update()"/>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="fg">
+          <label>Due Date</label>
+          <input type="date" id="inv-due" oninput="update()"/>
+        </div>
+        <div class="fg">
+          <label>Currency</label>
+          <select id="inv-currency" onchange="update()">
+            <option value="£" selected>£ GBP</option>
+            <option value="$">$ USD</option>
+            <option value="€">€ EUR</option>
+            <option value="A$">A$ AUD</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- From -->
+      <div class="fdiv"><span>Your Details</span></div>
+      <div class="fg">
+        <label>Your Name / Business Name</label>
+        <input type="text" id="from-name" value="RackSeven Technology" oninput="update()"/>
+      </div>
+      <div class="fg">
+        <label>Your Address & Contact</label>
+        <textarea id="from-detail" oninput="update()">London, United Kingdom
+hello@rackseventech.co.uk
+rackseventech.co.uk</textarea>
+      </div>
+
+      <!-- To -->
+      <div class="fdiv"><span>Client Details</span></div>
+      <div class="fg">
+        <label>Client Name / Company</label>
+        <input type="text" id="to-name" placeholder="Client Name Ltd" oninput="update()"/>
+      </div>
+      <div class="fg">
+        <label>Client Address & Contact</label>
+        <textarea id="to-detail" placeholder="123 Client Street&#10;City, Country&#10;client@email.com" oninput="update()"></textarea>
+      </div>
+
+      <!-- Line Items -->
+      <div class="fdiv"><span>Line Items</span></div>
+      <div class="li-header">
+        <span>Description</span>
+        <span>Qty</span>
+        <span>Price</span>
+        <span></span>
+      </div>
+      <div class="line-items" id="line-items"></div>
+      <button class="btn-add" onclick="addLine()">+ Add Line Item</button>
+
+      <!-- Notes -->
+      <div class="fdiv"><span>Notes</span></div>
+      <div class="fg">
+        <label>Notes / Terms</label>
+        <textarea id="inv-notes" oninput="update()">Payment due within 14 days of invoice date.
+Thank you for your business!</textarea>
+      </div>
+
+      <!-- Payment Methods -->
+      <div class="fdiv"><span>Payment Methods</span></div>
+      <div class="pmethods">
+
+        <div>
+          <label class="pm-toggle">
+            <input type="checkbox" id="pm-bank" onchange="update()" checked/>
+            <span>🏦 Bank Transfer</span>
+          </label>
+          <div class="pm-fields" id="pm-bank-fields">
+            <input type="text" id="bank-name" placeholder="Bank name" oninput="update()" value="Starling Bank"/>
+            <input type="text" id="bank-sort" placeholder="Sort Code: 00-00-00" oninput="update()"/>
+            <input type="text" id="bank-acc" placeholder="Account No." oninput="update()"/>
+          </div>
+        </div>
+
+        <div>
+          <label class="pm-toggle">
+            <input type="checkbox" id="pm-paypal" onchange="update()" checked/>
+            <span>💙 PayPal</span>
+          </label>
+          <div class="pm-fields" id="pm-paypal-fields">
+            <input type="text" id="paypal-email" placeholder="PayPal email" oninput="update()"/>
+          </div>
+        </div>
+
+        <div>
+          <label class="pm-toggle">
+            <input type="checkbox" id="pm-stripe" onchange="update()" checked/>
+            <span>💳 Stripe / Card</span>
+          </label>
+          <div class="pm-fields" id="pm-stripe-fields">
+            <input type="text" id="stripe-link" placeholder="Stripe payment link" oninput="update()"/>
+          </div>
+        </div>
+
+        <div>
+          <label class="pm-toggle">
+            <input type="checkbox" id="pm-wise" onchange="update()" checked/>
+            <span>🌍 Wise</span>
+          </label>
+          <div class="pm-fields" id="pm-wise-fields">
+            <input type="text" id="wise-email" placeholder="Wise email / link" oninput="update()"/>
+          </div>
+        </div>
+
+      </div>
+
+    </div><!-- end panel-body -->
+
+    <div class="panel-actions">
+      <button class="btn-pdf" onclick="downloadPDF()">⬇ Download PDF</button>
+      <button class="btn-print" onclick="window.print()">🖨 Print</button>
+    </div>
+  </div><!-- end panel -->
+
+  <!-- ── RIGHT: PREVIEW ── -->
+  <div class="preview">
+    <div class="preview-inner">
+      <div class="preview-label">Live Preview — A4</div>
+
+      <div id="invoice-doc">
+
+        <!-- Top header -->
+        <div class="inv-top">
+          <div class="inv-top-row">
+            <div class="inv-logo-area">
+              <div class="inv-logo-dot"></div>
+              <div>
+                <div class="inv-logo-name">RackSeven</div>
+                <span class="inv-logo-sub">Technology</span>
+              </div>
+            </div>
+            <div class="inv-badge">INVOICE</div>
+          </div>
+          <div class="inv-meta">
+            <div class="inv-meta-item">
+              <label>Invoice No.</label>
+              <span class="inv-num" id="p-num">INV-001</span>
+            </div>
+            <div class="inv-meta-item">
+              <label>Issue Date</label>
+              <span id="p-date">—</span>
+            </div>
+            <div class="inv-meta-item">
+              <label>Due Date</label>
+              <span id="p-due">—</span>
+            </div>
+            <div class="inv-meta-item">
+              <label>Amount Due</label>
+              <span id="p-amount-due" style="color:#2563eb;font-family:'Outfit',sans-serif;font-weight:900;font-size:1.1rem;">£0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Body -->
+        <div class="inv-body">
+
+          <!-- Parties -->
+          <div class="inv-parties">
+            <div class="inv-party">
+              <label>From</label>
+              <div class="inv-party-name" id="p-from-name">RackSeven Technology</div>
+              <div class="inv-party-detail" id="p-from-detail">London, United Kingdom
+hello@rackseventech.co.uk
+rackseventech.co.uk</div>
+            </div>
+            <div class="inv-party">
+              <label>Bill To</label>
+              <div class="inv-party-name" id="p-to-name">—</div>
+              <div class="inv-party-detail" id="p-to-detail">—</div>
+            </div>
+          </div>
+
+          <!-- Table -->
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Unit Price</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="p-lines">
+              <tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:1.5rem;font-size:.85rem;">Add line items on the left →</td></tr>
+            </tbody>
+          </table>
+
+          <!-- Totals -->
+          <div class="inv-totals">
+            <div class="inv-totals-box">
+              <div class="inv-total-row"><span>Subtotal</span><span id="p-subtotal">£0.00</span></div>
+              <div class="inv-total-row" style="color:#16a34a;font-size:.78rem;"><span>VAT (Not registered)</span><span>£0.00</span></div>
+              <div class="inv-total-row grand"><span>Total Due</span><span id="p-total">£0.00</span></div>
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div class="inv-notes" id="p-notes-wrap">
+            <label>Notes</label>
+            <p id="p-notes">Payment due within 14 days of invoice date.<br>Thank you for your business!</p>
+          </div>
+
+          <!-- Payment methods -->
+          <div class="inv-payment" id="p-payments">
+            <label>Payment Methods</label>
+            <div class="inv-pm-grid" id="p-pm-grid"></div>
+          </div>
+
+        </div><!-- end inv-body -->
+
+        <!-- Footer -->
+        <div class="inv-footer">
+          <span>rackseventech.co.uk</span>
+          <span>hello@rackseventech.co.uk</span>
+          <span>Registered in <strong>England & Wales</strong></span>
+        </div>
+
+      </div><!-- end invoice-doc -->
+    </div>
+  </div><!-- end preview -->
+
+</div><!-- end app -->
+
+<script>
+// ── DEFAULT LINE ITEMS ──
+let lines = [
+  {desc:'AI Web Application Development', qty:1, price:3500},
+  {desc:'14-Day Post-Launch Support', qty:1, price:0},
+];
+
+// ── SET TODAY'S DATE ──
+window.addEventListener('DOMContentLoaded', () => {
+  const today = new Date();
+  const due = new Date(); due.setDate(due.getDate() + 14);
+  document.getElementById('inv-date').value = fmt(today);
+  document.getElementById('inv-due').value = fmt(due);
+  renderLines();
+  update();
+});
+
+function fmt(d){ return d.toISOString().split('T')[0]; }
+function fmtDisplay(s){ if(!s) return '—'; const d=new Date(s); return d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}); }
+
+// ── LINE ITEMS ──
+function renderLines(){
+  const container = document.getElementById('line-items');
+  container.innerHTML = '';
+  lines.forEach((l, i) => {
+    const row = document.createElement('div');
+    row.className = 'line-item';
+    row.innerHTML = `
+      <input type="text" value="${l.desc}" placeholder="Description" oninput="lines[${i}].desc=this.value;update()"/>
+      <input type="number" value="${l.qty}" min="1" oninput="lines[${i}].qty=parseFloat(this.value)||0;update()"/>
+      <input type="number" value="${l.price}" min="0" step="0.01" placeholder="0.00" oninput="lines[${i}].price=parseFloat(this.value)||0;update()"/>
+      <button class="li-del" onclick="removeLine(${i})">✕</button>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function addLine(){
+  lines.push({desc:'', qty:1, price:0});
+  renderLines();
+  update();
+}
+
+function removeLine(i){
+  lines.splice(i, 1);
+  renderLines();
+  update();
+}
+
+// ── MAIN UPDATE ──
+function update(){
+  const cur = document.getElementById('inv-currency').value;
+
+  // Meta
+  document.getElementById('p-num').textContent = document.getElementById('inv-num').value || 'INV-001';
+  document.getElementById('p-date').textContent = fmtDisplay(document.getElementById('inv-date').value);
+  document.getElementById('p-due').textContent = fmtDisplay(document.getElementById('inv-due').value);
+
+  // Parties
+  document.getElementById('p-from-name').textContent = document.getElementById('from-name').value || 'RackSeven Technology';
+  document.getElementById('p-from-detail').textContent = document.getElementById('from-detail').value;
+  document.getElementById('p-to-name').textContent = document.getElementById('to-name').value || '—';
+  document.getElementById('p-to-detail').textContent = document.getElementById('to-detail').value || '—';
+
+  // Line items table
+  const tbody = document.getElementById('p-lines');
+  if(lines.length === 0){
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:1.5rem;font-size:.85rem;">Add line items on the left →</td></tr>`;
+  } else {
+    tbody.innerHTML = lines.map(l => {
+      const amt = (l.qty * l.price).toFixed(2);
+      return `<tr>
+        <td class="td-desc">${l.desc || '—'}</td>
+        <td style="text-align:center">${l.qty}</td>
+        <td style="text-align:right">${cur}${parseFloat(l.price).toFixed(2)}</td>
+        <td style="text-align:right;font-weight:700;color:#0f172a">${cur}${amt}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Totals
+  const subtotal = lines.reduce((s,l) => s + l.qty * l.price, 0);
+  document.getElementById('p-subtotal').textContent = `${cur}${subtotal.toFixed(2)}`;
+  document.getElementById('p-total').textContent = `${cur}${subtotal.toFixed(2)}`;
+  document.getElementById('p-amount-due').textContent = `${cur}${subtotal.toFixed(2)}`;
+
+  // Notes
+  const notes = document.getElementById('inv-notes').value;
+  document.getElementById('p-notes').innerHTML = notes.replace(/\n/g,'<br>');
+
+  // Payment methods
+  const pmGrid = document.getElementById('p-pm-grid');
+  pmGrid.innerHTML = '';
+
+  if(document.getElementById('pm-bank').checked){
+    const bank = document.getElementById('bank-name').value;
+    const sort = document.getElementById('bank-sort').value;
+    const acc = document.getElementById('bank-acc').value;
+    if(bank||sort||acc){
+      pmGrid.innerHTML += `<div class="inv-pm-card"><strong>🏦 Bank Transfer</strong><span>${bank||''}</span><span>${sort ? 'Sort: '+sort : ''}</span><span>${acc ? 'Acc: '+acc : ''}</span></div>`;
+    }
+  }
+  if(document.getElementById('pm-paypal').checked){
+    const email = document.getElementById('paypal-email').value;
+    if(email) pmGrid.innerHTML += `<div class="inv-pm-card"><strong>💙 PayPal</strong><span>${email}</span></div>`;
+  }
+  if(document.getElementById('pm-stripe').checked){
+    const link = document.getElementById('stripe-link').value;
+    if(link) pmGrid.innerHTML += `<div class="inv-pm-card"><strong>💳 Stripe / Card</strong><span>${link}</span></div>`;
+  }
+  if(document.getElementById('pm-wise').checked){
+    const wise = document.getElementById('wise-email').value;
+    if(wise) pmGrid.innerHTML += `<div class="inv-pm-card"><strong>🌍 Wise</strong><span>${wise}</span></div>`;
+  }
+
+  // Toggle payment section visibility
+  document.getElementById('p-payments').style.display = pmGrid.children.length ? 'block' : 'none';
+}
+
+// ── PDF DOWNLOAD ──
+async function downloadPDF(){
+  const btn = document.querySelector('.btn-pdf');
+  btn.textContent = '⏳ Generating...';
+  btn.disabled = true;
+
+  try {
+    const el = document.getElementById('invoice-doc');
+    const canvas = await html2canvas(el, {scale:2, useCORS:true, backgroundColor:'#ffffff'});
+    const imgData = canvas.toDataURL('image/png');
+    const {jsPDF} = window.jspdf;
+    const pdf = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const w = pdf.internal.pageSize.getWidth();
+    const h = (canvas.height * w) / canvas.width;
+    pdf.addImage(imgData,'PNG',0,0,w,h);
+    const num = document.getElementById('inv-num').value || 'invoice';
+    const client = document.getElementById('to-name').value.replace(/\s+/g,'-') || 'client';
+    pdf.save(`${num}-${client}.pdf`);
+  } catch(e){
+    alert('PDF generation failed. Try the Print button instead.');
+  }
+
+  btn.textContent = '⬇ Download PDF';
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>

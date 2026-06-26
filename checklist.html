@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>RackSeven — Business Setup Checklist</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --blue:#2563eb;--indigo:#4f46e5;--sky:#0ea5e9;
+  --bg:#f0f5ff;--white:#ffffff;--text:#0f172a;
+  --muted:#475569;--border:rgba(59,130,246,.15);
+  --green:#16a34a;--amber:#d97706;--red:#dc2626;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:1.5rem;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(37,99,235,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(37,99,235,.04) 1px,transparent 1px);background-size:48px 48px;z-index:0;pointer-events:none;}
+
+.wrap{max-width:640px;margin:0 auto;position:relative;z-index:1;}
+
+/* Header */
+.header{text-align:center;margin-bottom:2rem;}
+.logo{font-size:1.1rem;font-weight:800;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;justify-content:center;gap:.4rem;}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--blue);display:inline-block;}
+h1{font-size:1.6rem;font-weight:800;color:var(--text);margin-bottom:.4rem;}
+.sub{color:var(--muted);font-size:.9rem;}
+
+/* Progress */
+.progress-card{background:var(--white);border:1.5px solid var(--border);border-radius:16px;padding:1.25rem 1.5rem;margin-bottom:1.5rem;box-shadow:0 2px 16px rgba(37,99,235,.06);}
+.progress-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;}
+.progress-label{font-size:.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.progress-count{font-size:.9rem;font-weight:800;color:var(--blue);}
+.progress-bar{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--indigo));border-radius:99px;transition:width .4s ease;}
+
+/* Section */
+.section{margin-bottom:1.25rem;}
+.section-title{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.6rem;padding-left:.25rem;display:flex;align-items:center;gap:.5rem;}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* Item */
+.item{background:var(--white);border:1.5px solid var(--border);border-radius:12px;padding:1rem 1.1rem;margin-bottom:.5rem;display:flex;align-items:flex-start;gap:.85rem;cursor:pointer;transition:border-color .2s,transform .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent;}
+.item:hover{border-color:rgba(37,99,235,.3);transform:translateY(-1px);box-shadow:0 4px 16px rgba(37,99,235,.08);}
+.item.done{background:#f0fdf4;border-color:rgba(22,163,74,.25);}
+.item.done .item-title{text-decoration:line-through;color:var(--muted);}
+
+/* Checkbox */
+.cb{width:22px;height:22px;border-radius:6px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:.1rem;transition:all .2s;background:var(--bg);}
+.item.done .cb{background:var(--green);border-color:var(--green);}
+.cb-tick{display:none;color:#fff;font-size:.75rem;font-weight:800;}
+.item.done .cb-tick{display:block;}
+
+/* Item content */
+.item-body{flex:1;min-width:0;}
+.item-title{font-size:.92rem;font-weight:700;color:var(--text);margin-bottom:.2rem;line-height:1.3;}
+.item-desc{font-size:.78rem;color:var(--muted);line-height:1.5;}
+.item-badge{display:inline-flex;align-items:center;gap:.3rem;font-size:.68rem;font-weight:700;padding:.2rem .6rem;border-radius:99px;margin-top:.4rem;}
+.badge-todo{background:rgba(37,99,235,.08);color:var(--blue);}
+.badge-done{background:rgba(22,163,74,.1);color:var(--green);}
+.badge-urgent{background:rgba(220,38,38,.08);color:var(--red);}
+.badge-build{background:rgba(79,70,229,.08);color:var(--indigo);}
+
+/* Reset btn */
+.reset{display:block;width:100%;text-align:center;background:none;border:1.5px solid var(--border);border-radius:10px;padding:.7rem;font-size:.82rem;font-weight:600;color:var(--muted);cursor:pointer;margin-top:1rem;transition:all .2s;}
+.reset:hover{border-color:var(--red);color:var(--red);}
+
+/* Saved toast */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--white);border:1.5px solid rgba(22,163,74,.25);border-left:4px solid var(--green);border-radius:10px;padding:.75rem 1rem;font-size:.8rem;color:var(--muted);box-shadow:0 4px 20px rgba(22,163,74,.1);display:flex;align-items:center;gap:.5rem;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none;z-index:999;}
+.toast.show{opacity:1;transform:translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="header">
+    <div class="logo"><span class="dot"></span> RackSeven Technology</div>
+    <h1>Business Setup Checklist</h1>
+    <p class="sub">Tap each item to mark it done — progress is saved automatically.</p>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-card">
+    <div class="progress-top">
+      <span class="progress-label">Overall Progress</span>
+      <span class="progress-count" id="prog-count">0 / 0 done</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <!-- SECTION: Digital -->
+  <div class="section">
+    <div class="section-title">🌐 Digital Setup</div>
+
+    <div class="item" data-id="gsc" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Google Search Console</div>
+        <div class="item-desc">Verify site ownership, submit sitemap.xml, request indexing for all 5 pages.</div>
+        <span class="item-badge badge-todo">⏳ To Do</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="ga4" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Google Analytics GA4</div>
+        <div class="item-desc">Replace G-XXXXXXXXXX with your real Measurement ID in footer.php.</div>
+        <span class="item-badge badge-todo">⏳ To Do</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="gbp" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Google Business Profile</div>
+        <div class="item-desc">Set up at business.google.com. Verify via postcard (1–2 weeks). Add description, hours, services.</div>
+        <span class="item-badge badge-todo">⏳ To Do</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="bing" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Bing Webmaster Tools</div>
+        <div class="item-desc">Add site at bing.com/webmasters. Import from Google Search Console for quickest setup.</div>
+        <span class="item-badge badge-todo">⏳ To Do</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="clutch" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Clutch.co Agency Listing</div>
+        <div class="item-desc">Free listing at clutch.co/get-listed. Add bio, case study, and request 1–2 reviews.</div>
+        <span class="item-badge badge-todo">⏳ To Do</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="v3" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Remove /v3/ from all pages before going live</div>
+        <div class="item-desc">Say "remove v3" and all 8 pages will be updated instantly.</div>
+        <span class="item-badge badge-urgent">🔴 Before Go-Live</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="phone" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Replace dummy phone number</div>
+        <div class="item-desc">Replace +44 1234 567 890 with your real number across all pages and footer.php.</div>
+        <span class="item-badge badge-urgent">🔴 Before Go-Live</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION: Business Legal -->
+  <div class="section">
+    <div class="section-title">🏢 Business & Legal</div>
+
+    <div class="item" data-id="hmrc" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">HMRC Self Assessment Registration</div>
+        <div class="item-desc">Register as a sole trader at gov.uk/register-for-self-assessment. Do this before 5 Oct after your first trading year.</div>
+        <span class="item-badge badge-urgent">🔴 Important</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="bank" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Business Bank Account</div>
+        <div class="item-desc">Open a separate business account. Recommended: Starling, Monzo Business, or Tide (all free).</div>
+        <span class="item-badge badge-todo">⏳ To Do</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="invoice" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Invoice System</div>
+        <div class="item-desc">Set up invoicing software OR we build a custom invoice generator for RackSeven.</div>
+        <span class="item-badge badge-build">🛠️ Can Build</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="contract" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Client Contract Template</div>
+        <div class="item-desc">Legal agreement covering scope, payment, IP ownership, revisions, and termination.</div>
+        <span class="item-badge badge-build">🛠️ Can Build</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="ico" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">ICO Registration (UK GDPR)</div>
+        <div class="item-desc">Register at ico.org.uk/registration. Required if you process client personal data. Costs £40/year.</div>
+        <span class="item-badge badge-urgent">🔴 Legal Requirement</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="insurance" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Professional Indemnity Insurance</div>
+        <div class="item-desc">Covers you if a client claims your work caused them financial loss. From ~£100/year. Try Simply Business or Hiscox.</div>
+        <span class="item-badge badge-build">🛠️ Can Build Comparison Tool</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="accounting" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Accounting Software</div>
+        <div class="item-desc">Track income, expenses and tax. Recommended: FreeAgent (free with some banks) or Wave (free).</div>
+        <span class="item-badge badge-build">🛠️ Can Build</span>
+      </div>
+    </div>
+
+    <div class="item" data-id="proposal" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Client Project Proposal</div>
+        <div class="item-desc">proposal-template.html already built ✅ — review and personalise for each client.</div>
+        <span class="item-badge badge-done">✅ Built</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION: Website -->
+  <div class="section">
+    <div class="section-title">🌍 Website Pages</div>
+
+    <div class="item done" data-id="index" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Homepage (index.php)</div>
+        <div class="item-desc">Hero, services, how it works, case study, pricing, testimonials, CTA.</div>
+        <span class="item-badge badge-done">✅ Done</span>
+      </div>
+    </div>
+
+    <div class="item done" data-id="services" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Services Page</div>
+        <div class="item-desc">Full service breakdown with alternating blocks and add-ons.</div>
+        <span class="item-badge badge-done">✅ Done</span>
+      </div>
+    </div>
+
+    <div class="item done" data-id="portfolio" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Portfolio Page</div>
+        <div class="item-desc">Filterable project grid and featured case study.</div>
+        <span class="item-badge badge-done">✅ Done</span>
+      </div>
+    </div>
+
+    <div class="item done" data-id="about" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">About Page</div>
+        <div class="item-desc">Story, skills, values, tech stack.</div>
+        <span class="item-badge badge-done">✅ Done</span>
+      </div>
+    </div>
+
+    <div class="item done" data-id="contact" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Contact Page</div>
+        <div class="item-desc">PHP mail form sending to hello@rackseventech.co.uk.</div>
+        <span class="item-badge badge-done">✅ Done</span>
+      </div>
+    </div>
+
+    <div class="item done" data-id="privacy" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Privacy Policy</div>
+        <div class="item-desc">UK GDPR compliant privacy policy.</div>
+        <span class="item-badge badge-done">✅ Done</span>
+      </div>
+    </div>
+
+    <div class="item done" data-id="terms" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Terms & Conditions</div>
+        <div class="item-desc">Client-facing terms of service.</div>
+        <span class="item-badge badge-done">✅ Done</span>
+      </div>
+    </div>
+
+    <div class="item done" data-id="404" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">404 Error Page</div>
+        <div class="item-desc">Branded 404 page matching design system.</div>
+        <span class="item-badge badge-done">✅ Done</span>
+      </div>
+    </div>
+
+    <div class="item done" data-id="seo" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">SEO — Meta, Schema, OG Tags</div>
+        <div class="item-desc">All pages have meta descriptions, canonical tags, Open Graph, Twitter Cards, and Schema markup.</div>
+        <span class="item-badge badge-done">✅ Done</span>
+      </div>
+    </div>
+
+    <div class="item done" data-id="favicon" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">Favicon & Web Manifest</div>
+        <div class="item-desc">R7 dot favicon, apple-touch-icon, site.webmanifest with correct RackSeven branding.</div>
+        <span class="item-badge badge-done">✅ Done</span>
+      </div>
+    </div>
+
+    <div class="item done" data-id="htaccess" onclick="toggle(this)">
+      <div class="cb"><span class="cb-tick">✓</span></div>
+      <div class="item-body">
+        <div class="item-title">.htaccess — SSL, Clean URLs, Security</div>
+        <div class="item-desc">HTTPS redirect, clean URLs, security headers, gzip, browser caching.</div>
+        <span class="item-badge badge-done">✅ Done</span>
+      </div>
+    </div>
+
+  </div>
+
+  <button class="reset" onclick="resetAll()">↺ Reset all checkboxes</button>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">✅ <span id="toast-msg">Progress saved</span></div>
+
+<script>
+const STORE_KEY = 'rs7_checklist';
+
+function getState() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch(e) { return {}; }
+}
+
+function saveState(state) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function toggle(el) {
+  const id = el.dataset.id;
+  const state = getState();
+  const isDone = el.classList.contains('done');
+  if (isDone) {
+    el.classList.remove('done');
+    state[id] = false;
+  } else {
+    el.classList.add('done');
+    state[id] = true;
+  }
+  saveState(state);
+  updateProgress();
+  showToast(isDone ? 'Unchecked' : 'Saved ✓');
+}
+
+function updateProgress() {
+  const items = document.querySelectorAll('.item');
+  const done = document.querySelectorAll('.item.done').length;
+  const total = items.length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('prog-count').textContent = `${done} / ${total} done`;
+  document.getElementById('prog-fill').style.width = pct + '%';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function resetAll() {
+  if (!confirm('Reset all checkboxes?')) return;
+  saveState({});
+  document.querySelectorAll('.item').forEach(el => el.classList.remove('done'));
+  updateProgress();
+  showToast('Reset done');
+}
+
+// Restore state on load
+function restoreState() {
+  const state = getState();
+  document.querySelectorAll('.item').forEach(el => {
+    if (state[el.dataset.id] === true) el.classList.add('done');
+    else if (state[el.dataset.id] === false) el.classList.remove('done');
+  });
+  updateProgress();
+}
+
+restoreState();
+</script>
+</body>
+</html>

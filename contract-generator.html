@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Client Contract — RackSeven Technology</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --blue:#2563eb;--indigo:#4f46e5;--sky:#0ea5e9;
+  --bg:#f0f5ff;--white:#ffffff;--text:#0f172a;
+  --muted:#475569;--muted2:#94a3b8;--border:rgba(59,130,246,.15);
+  --border2:rgba(59,130,246,.25);--green:#16a34a;--red:#dc2626;
+}
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(37,99,235,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(37,99,235,.04) 1px,transparent 1px);background-size:48px 48px;z-index:0;pointer-events:none;}
+
+.app{display:grid;grid-template-columns:380px 1fr;min-height:100vh;position:relative;z-index:1;}
+
+/* ── PANEL ── */
+.panel{background:var(--white);border-right:1.5px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;}
+.panel-header{padding:1.5rem 1.75rem 1.25rem;border-bottom:1.5px solid var(--border);position:sticky;top:0;background:var(--white);z-index:10;}
+.panel-logo{display:flex;align-items:center;gap:.4rem;margin-bottom:.5rem;}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--blue);display:inline-block;}
+.logo-text{font-family:'Outfit',sans-serif;font-weight:800;font-size:1rem;color:var(--text);}
+.logo-sub{font-size:.6rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);}
+.panel-header h1{font-family:'Outfit',sans-serif;font-size:1.2rem;font-weight:800;color:var(--text);}
+.panel-header p{font-size:.78rem;color:var(--muted);margin-top:.2rem;}
+
+.panel-body{padding:1.5rem 1.75rem;flex:1;display:flex;flex-direction:column;gap:1.25rem;}
+
+.fg{display:flex;flex-direction:column;gap:.4rem;}
+.fg label{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+.fg input,.fg textarea,.fg select{width:100%;padding:.65rem .85rem;border:1.5px solid var(--border2);border-radius:8px;font-family:'Plus Jakarta Sans',sans-serif;font-size:.88rem;color:var(--text);background:var(--bg);transition:border-color .2s,box-shadow .2s;outline:none;resize:none;}
+.fg input:focus,.fg textarea:focus,.fg select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1);background:var(--white);}
+.fg textarea{min-height:80px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
+
+.fdiv{display:flex;align-items:center;gap:.75rem;}
+.fdiv span{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);white-space:nowrap;}
+.fdiv::before,.fdiv::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.panel-actions{padding:1.25rem 1.75rem;border-top:1.5px solid var(--border);display:flex;gap:.75rem;position:sticky;bottom:0;background:var(--white);}
+.btn-pdf{flex:1;background:linear-gradient(135deg,var(--blue),var(--indigo));color:#fff;border:none;border-radius:10px;padding:.8rem;font-family:'Outfit',sans-serif;font-weight:700;font-size:.9rem;cursor:pointer;transition:all .2s;box-shadow:0 4px 16px rgba(37,99,235,.3);}
+.btn-pdf:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(37,99,235,.4);}
+.btn-print{background:var(--bg);border:1.5px solid var(--border2);color:var(--blue);border-radius:10px;padding:.8rem 1.1rem;font-family:'Outfit',sans-serif;font-weight:700;font-size:.9rem;cursor:pointer;transition:all .2s;}
+.btn-print:hover{border-color:var(--blue);}
+
+/* ── PREVIEW ── */
+.preview{background:#e2e8f0;display:flex;align-items:flex-start;justify-content:center;padding:2.5rem;overflow-y:auto;}
+.preview-inner{width:100%;max-width:794px;}
+.preview-label{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#94a3b8;text-align:center;margin-bottom:1rem;}
+
+/* ── CONTRACT DOCUMENT ── */
+#contract-doc{background:#ffffff;width:794px;min-height:1123px;padding:0;box-shadow:0 8px 48px rgba(0,0,0,.12);border-radius:4px;overflow:hidden;font-family:'Plus Jakarta Sans',sans-serif;}
+
+.ct-top{background:linear-gradient(135deg,#eff6ff,#e0e7ff);padding:2.5rem;}
+.ct-top-row{display:flex;justify-content:space-between;align-items:flex-start;}
+.ct-logo{display:flex;align-items:center;gap:.5rem;}
+.ct-logo-dot{width:12px;height:12px;border-radius:50%;background:#2563eb;}
+.ct-logo-name{font-family:'Outfit',sans-serif;font-weight:900;font-size:1.5rem;color:#0f172a;}
+.ct-logo-sub{font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#2563eb;display:block;}
+.ct-badge{background:#2563eb;color:#fff;font-family:'Outfit',sans-serif;font-weight:800;font-size:1rem;padding:.5rem 1.25rem;border-radius:10px;letter-spacing:.02em;text-transform:uppercase;}
+.ct-meta{display:flex;gap:2.5rem;margin-top:1.75rem;flex-wrap:wrap;}
+.ct-meta-item label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;display:block;margin-bottom:.2rem;}
+.ct-meta-item span{font-size:.88rem;font-weight:700;color:#0f172a;}
+
+.ct-body{padding:2rem 2.5rem;}
+
+/* Parties box */
+.ct-parties{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;background:#f8faff;border:1.5px solid rgba(37,99,235,.12);border-radius:12px;padding:1.25rem 1.5rem;}
+.ct-party label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;display:block;margin-bottom:.4rem;}
+.ct-party-name{font-family:'Outfit',sans-serif;font-weight:800;font-size:.95rem;color:#0f172a;margin-bottom:.2rem;}
+.ct-party-detail{font-size:.78rem;color:#475569;line-height:1.6;white-space:pre-line;}
+
+/* Section headings */
+.ct-section{margin-bottom:1.5rem;}
+.ct-section-title{font-family:'Outfit',sans-serif;font-weight:800;font-size:.88rem;color:#0f172a;border-left:3px solid #2563eb;padding-left:.75rem;margin-bottom:.75rem;text-transform:uppercase;letter-spacing:.04em;}
+.ct-section p,.ct-section li{font-size:.8rem;color:#334155;line-height:1.75;margin-bottom:.4rem;}
+.ct-section ul,.ct-section ol{padding-left:1.25rem;}
+.ct-section li{margin-bottom:.3rem;}
+
+/* Scope box */
+.ct-scope{background:#f8faff;border:1.5px solid rgba(37,99,235,.12);border-radius:10px;padding:1rem 1.25rem;margin-bottom:.75rem;}
+.ct-scope p{font-size:.82rem;color:#0f172a;font-weight:600;margin-bottom:.3rem;}
+.ct-scope span{font-size:.78rem;color:#475569;}
+
+/* Highlight box */
+.ct-highlight{background:rgba(37,99,235,.06);border-left:3px solid #2563eb;border-radius:0 8px 8px 0;padding:.75rem 1rem;margin:.5rem 0;}
+.ct-highlight p{font-size:.8rem;color:#1e3a5f;font-weight:600;margin:0;}
+
+/* Signature */
+.ct-sigs{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:2rem;}
+.ct-sig{border-top:1.5px solid #cbd5e1;padding-top:.75rem;}
+.ct-sig-name{font-family:'Outfit',sans-serif;font-weight:800;font-size:.85rem;color:#0f172a;margin-bottom:.2rem;}
+.ct-sig-role{font-size:.75rem;color:#64748b;}
+.ct-sig-line{margin-top:1.5rem;border-top:1px dashed #cbd5e1;padding-top:.4rem;font-size:.72rem;color:#94a3b8;}
+
+/* Footer */
+.ct-footer{background:linear-gradient(135deg,#2563eb,#4f46e5);padding:.85rem 2.5rem;display:flex;justify-content:space-between;align-items:center;margin-top:2rem;}
+.ct-footer span{color:rgba(255,255,255,.7);font-size:.72rem;}
+.ct-footer strong{color:#fff;}
+
+/* ── PRINT ── */
+@media print{
+  body::before{display:none;}
+  .app{display:block;}
+  .panel{display:none;}
+  .preview{padding:0;background:none;}
+  .preview-inner{max-width:none;}
+  .preview-label{display:none;}
+  #contract-doc{box-shadow:none;width:100%;border-radius:0;}
+  @page{margin:0;size:A4;}
+}
+
+@media(max-width:900px){
+  .app{grid-template-columns:1fr;}
+  .preview{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── FORM PANEL ── -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-logo">
+        <span class="logo-dot"></span>
+        <div>
+          <span class="logo-text">RackSeven</span>
+          <span class="logo-sub" style="display:block;">Technology</span>
+        </div>
+      </div>
+      <h1>Contract Generator</h1>
+      <p>Fill in the details — contract updates live.</p>
+    </div>
+
+    <div class="panel-body">
+
+      <div class="fdiv"><span>Contract Details</span></div>
+      <div class="row2">
+        <div class="fg">
+          <label>Contract Date</label>
+          <input type="date" id="ct-date" oninput="update()"/>
+        </div>
+        <div class="fg">
+          <label>Contract Ref</label>
+          <input type="text" id="ct-ref" value="RS-CONTRACT-001" oninput="update()"/>
+        </div>
+      </div>
+
+      <div class="fdiv"><span>Your Details</span></div>
+      <div class="fg">
+        <label>Your Name</label>
+        <input type="text" id="rs-name" value="RackSeven Technology" oninput="update()"/>
+      </div>
+      <div class="fg">
+        <label>Your Address</label>
+        <textarea id="rs-address" oninput="update()">London, United Kingdom
+hello@rackseventech.co.uk</textarea>
+      </div>
+
+      <div class="fdiv"><span>Client Details</span></div>
+      <div class="fg">
+        <label>Client Name / Company</label>
+        <input type="text" id="cl-name" placeholder="Client Name Ltd" oninput="update()"/>
+      </div>
+      <div class="fg">
+        <label>Client Address</label>
+        <textarea id="cl-address" placeholder="123 Client Street&#10;City, Country" oninput="update()"></textarea>
+      </div>
+
+      <div class="fdiv"><span>Project Scope</span></div>
+      <div class="fg">
+        <label>Project Title</label>
+        <input type="text" id="proj-title" placeholder="e.g. AI Web Application Build" oninput="update()"/>
+      </div>
+      <div class="fg">
+        <label>Project Description</label>
+        <textarea id="proj-desc" placeholder="Brief description of the deliverables..." oninput="update()"></textarea>
+      </div>
+
+      <div class="fdiv"><span>Payment Terms</span></div>
+      <div class="row2">
+        <div class="fg">
+          <label>Total Project Fee</label>
+          <input type="text" id="proj-fee" placeholder="£3,500" oninput="update()"/>
+        </div>
+        <div class="fg">
+          <label>Deposit %</label>
+          <select id="proj-deposit" onchange="update()">
+            <option value="50">50% deposit</option>
+            <option value="30">30% deposit</option>
+            <option value="100">100% upfront</option>
+            <option value="0">No deposit</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="fg">
+          <label>Payment Due (days)</label>
+          <input type="number" id="pay-days" value="14" oninput="update()"/>
+        </div>
+        <div class="fg">
+          <label>Revision Rounds</label>
+          <input type="number" id="revisions" value="3" oninput="update()"/>
+        </div>
+      </div>
+
+      <div class="fdiv"><span>Timeline</span></div>
+      <div class="row2">
+        <div class="fg">
+          <label>Start Date</label>
+          <input type="date" id="start-date" oninput="update()"/>
+        </div>
+        <div class="fg">
+          <label>Estimated Delivery</label>
+          <input type="date" id="end-date" oninput="update()"/>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="panel-actions">
+      <button class="btn-pdf" onclick="downloadPDF()">⬇ Download PDF</button>
+      <button class="btn-print" onclick="window.print()">🖨 Print</button>
+    </div>
+  </div>
+
+  <!-- ── PREVIEW ── -->
+  <div class="preview">
+    <div class="preview-inner">
+      <div class="preview-label">Live Preview — A4</div>
+
+      <div id="contract-doc">
+
+        <!-- Header -->
+        <div class="ct-top">
+          <div class="ct-top-row">
+            <div class="ct-logo">
+              <div class="ct-logo-dot"></div>
+              <div>
+                <div class="ct-logo-name">RackSeven</div>
+                <span class="ct-logo-sub">Technology</span>
+              </div>
+            </div>
+            <div class="ct-badge">Service Agreement</div>
+          </div>
+          <div class="ct-meta">
+            <div class="ct-meta-item"><label>Reference</label><span id="p-ref">RS-CONTRACT-001</span></div>
+            <div class="ct-meta-item"><label>Date</label><span id="p-date">—</span></div>
+            <div class="ct-meta-item"><label>Project</label><span id="p-proj-title">—</span></div>
+            <div class="ct-meta-item"><label>Total Fee</label><span id="p-fee" style="color:#2563eb;font-family:'Outfit',sans-serif;font-weight:900;">—</span></div>
+          </div>
+        </div>
+
+        <!-- Body -->
+        <div class="ct-body">
+
+          <!-- Parties -->
+          <div class="ct-parties">
+            <div class="ct-party">
+              <label>Service Provider</label>
+              <div class="ct-party-name" id="p-rs-name">RackSeven Technology</div>
+              <div class="ct-party-detail" id="p-rs-address">London, United Kingdom
+hello@rackseventech.co.uk</div>
+            </div>
+            <div class="ct-party">
+              <label>Client</label>
+              <div class="ct-party-name" id="p-cl-name">—</div>
+              <div class="ct-party-detail" id="p-cl-address">—</div>
+            </div>
+          </div>
+
+          <!-- 1. Scope -->
+          <div class="ct-section">
+            <div class="ct-section-title">1. Scope of Work</div>
+            <p>RackSeven Technology ("the Service Provider") agrees to provide the following services to the Client:</p>
+            <div class="ct-scope">
+              <p id="p-proj-title2">Project Title</p>
+              <span id="p-proj-desc">Project description will appear here.</span>
+            </div>
+            <p>Any work outside this scope will be quoted separately and agreed in writing before commencement.</p>
+          </div>
+
+          <!-- 2. Payment -->
+          <div class="ct-section">
+            <div class="ct-section-title">2. Fees & Payment</div>
+            <div class="ct-highlight"><p id="p-payment-terms">Payment terms will appear here.</p></div>
+            <ul>
+              <li>Invoices are due within <span id="p-pay-days">14</span> days of issue.</li>
+              <li>Late payments accrue interest at 8% per annum above the Bank of England base rate under the Late Payment of Commercial Debts (Interest) Act 1998.</li>
+              <li>Work will not commence until the deposit invoice is paid in full.</li>
+              <li>All fees are quoted in GBP and are exclusive of VAT (the Service Provider is not currently VAT registered).</li>
+            </ul>
+          </div>
+
+          <!-- 3. Timeline -->
+          <div class="ct-section">
+            <div class="ct-section-title">3. Timeline & Delivery</div>
+            <ul>
+              <li><strong>Project Start:</strong> <span id="p-start">Upon receipt of deposit and signed agreement</span></li>
+              <li><strong>Estimated Delivery:</strong> <span id="p-end">As agreed between parties</span></li>
+              <li>Timelines are estimates and may be affected by Client delays in providing content, feedback, or approvals.</li>
+              <li>The Service Provider will provide weekly progress updates via email or video walkthrough.</li>
+            </ul>
+          </div>
+
+          <!-- 4. Revisions -->
+          <div class="ct-section">
+            <div class="ct-section-title">4. Revisions & Changes</div>
+            <ul>
+              <li>This agreement includes <strong id="p-revisions">3</strong> rounds of revisions within the agreed scope.</li>
+              <li>A revision round is defined as a consolidated set of changes submitted in a single communication.</li>
+              <li>Additional revisions beyond the included rounds will be charged at £75/hour.</li>
+              <li>Changes to the agreed scope will be quoted separately before work begins.</li>
+            </ul>
+          </div>
+
+          <!-- 5. IP & Ownership -->
+          <div class="ct-section">
+            <div class="ct-section-title">5. Intellectual Property & Ownership</div>
+            <ul>
+              <li>Upon receipt of full and final payment, all intellectual property rights in the deliverables transfer to the Client.</li>
+              <li>Prior to full payment, all work remains the property of RackSeven Technology.</li>
+              <li>The Service Provider retains the right to display completed work in their portfolio unless the Client requests confidentiality in writing.</li>
+              <li>The Client warrants that all content, materials, and assets provided are owned by them or properly licensed.</li>
+            </ul>
+          </div>
+
+          <!-- 6. Confidentiality -->
+          <div class="ct-section">
+            <div class="ct-section-title">6. Confidentiality</div>
+            <p>Both parties agree to keep confidential any proprietary information shared during the engagement and not to disclose it to third parties without prior written consent. This obligation survives termination of this agreement.</p>
+          </div>
+
+          <!-- 7. Termination -->
+          <div class="ct-section">
+            <div class="ct-section-title">7. Termination</div>
+            <ul>
+              <li>Either party may terminate this agreement with 14 days written notice.</li>
+              <li>Upon termination, the Client shall pay for all work completed up to the termination date.</li>
+              <li>The deposit is non-refundable if the Client terminates after work has commenced.</li>
+              <li>If the Service Provider terminates without cause, any deposit for uncompleted work will be refunded.</li>
+            </ul>
+          </div>
+
+          <!-- 8. Liability -->
+          <div class="ct-section">
+            <div class="ct-section-title">8. Limitation of Liability</div>
+            <ul>
+              <li>The Service Provider's total liability shall not exceed the total fees paid under this agreement.</li>
+              <li>The Service Provider is not liable for indirect, consequential, or incidental damages.</li>
+              <li>The Client is responsible for maintaining backups of all data and content.</li>
+            </ul>
+          </div>
+
+          <!-- 9. Governing Law -->
+          <div class="ct-section">
+            <div class="ct-section-title">9. Governing Law</div>
+            <p>This agreement is governed by the laws of England and Wales. Any disputes shall be subject to the exclusive jurisdiction of the courts of England and Wales.</p>
+          </div>
+
+          <!-- Signatures -->
+          <div class="ct-sigs">
+            <div class="ct-sig">
+              <div class="ct-sig-name" id="p-sig-rs">RackSeven Technology</div>
+              <div class="ct-sig-role">Service Provider</div>
+              <div class="ct-sig-line">Signature &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Date</div>
+            </div>
+            <div class="ct-sig">
+              <div class="ct-sig-name" id="p-sig-cl">Client</div>
+              <div class="ct-sig-role">Authorised Signatory</div>
+              <div class="ct-sig-line">Signature &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Date</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="ct-footer">
+          <span>rackseventech.co.uk</span>
+          <span id="p-ct-ref-footer">RS-CONTRACT-001</span>
+          <span>Governed by the laws of <strong>England & Wales</strong></span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const today = new Date();
+  document.getElementById('ct-date').value = fmt(today);
+  const start = new Date(); start.setDate(start.getDate()+3);
+  document.getElementById('start-date').value = fmt(start);
+  const end = new Date(); end.setDate(end.getDate()+38);
+  document.getElementById('end-date').value = fmt(end);
+  update();
+});
+
+function fmt(d){ return d.toISOString().split('T')[0]; }
+function fmtDisplay(s){ if(!s) return '—'; const d=new Date(s); return d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}); }
+
+function update(){
+  // Meta
+  const ref = document.getElementById('ct-ref').value||'RS-CONTRACT-001';
+  document.getElementById('p-ref').textContent = ref;
+  document.getElementById('p-ct-ref-footer').textContent = ref;
+  document.getElementById('p-date').textContent = fmtDisplay(document.getElementById('ct-date').value);
+
+  // Parties
+  const rsName = document.getElementById('rs-name').value||'RackSeven Technology';
+  document.getElementById('p-rs-name').textContent = rsName;
+  document.getElementById('p-rs-address').textContent = document.getElementById('rs-address').value;
+  document.getElementById('p-sig-rs').textContent = rsName;
+
+  const clName = document.getElementById('cl-name').value||'—';
+  document.getElementById('p-cl-name').textContent = clName;
+  document.getElementById('p-cl-address').textContent = document.getElementById('cl-address').value||'—';
+  document.getElementById('p-sig-cl').textContent = clName !== '—' ? clName : 'Client';
+
+  // Project
+  const projTitle = document.getElementById('proj-title').value||'—';
+  document.getElementById('p-proj-title').textContent = projTitle;
+  document.getElementById('p-proj-title2').textContent = projTitle;
+  document.getElementById('p-proj-desc').textContent = document.getElementById('proj-desc').value||'Project description will appear here.';
+
+  // Payment
+  const fee = document.getElementById('proj-fee').value||'—';
+  const depositPct = document.getElementById('proj-deposit').value;
+  document.getElementById('p-fee').textContent = fee;
+  document.getElementById('p-pay-days').textContent = document.getElementById('pay-days').value||'14';
+
+  let payTerms = '';
+  if(depositPct === '100'){
+    payTerms = `Total project fee: ${fee} — payable in full before work commences.`;
+  } else if(depositPct === '0'){
+    payTerms = `Total project fee: ${fee} — payable in full upon project completion.`;
+  } else {
+    payTerms = `Total project fee: ${fee} — ${depositPct}% deposit (${depositPct === '50' ? 'half' : depositPct+'%'}) due before work commences, remainder due upon project completion.`;
+  }
+  document.getElementById('p-payment-terms').textContent = payTerms;
+
+  // Revisions
+  document.getElementById('p-revisions').textContent = document.getElementById('revisions').value||'3';
+
+  // Timeline
+  const startVal = document.getElementById('start-date').value;
+  const endVal = document.getElementById('end-date').value;
+  document.getElementById('p-start').textContent = startVal ? fmtDisplay(startVal) : 'Upon receipt of deposit and signed agreement';
+  document.getElementById('p-end').textContent = endVal ? fmtDisplay(endVal) : 'As agreed between parties';
+}
+
+async function downloadPDF(){
+  const btn = document.querySelector('.btn-pdf');
+  btn.textContent = '⏳ Generating...';
+  btn.disabled = true;
+  try {
+    const el = document.getElementById('contract-doc');
+    const canvas = await html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#ffffff'});
+    const imgData = canvas.toDataURL('image/png');
+    const {jsPDF} = window.jspdf;
+    const pdf = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const w = pdf.internal.pageSize.getWidth();
+    const h = (canvas.height * w) / canvas.width;
+    pdf.addImage(imgData,'PNG',0,0,w,h);
+    const ref = document.getElementById('ct-ref').value||'contract';
+    const cl = document.getElementById('cl-name').value.replace(/\s+/g,'-')||'client';
+    pdf.save(`${ref}-${cl}.pdf`);
+  } catch(e){ alert('PDF failed. Use the Print button instead.'); }
+  btn.textContent = '⬇ Download PDF';
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>

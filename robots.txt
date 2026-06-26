@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+
+# Block legal/utility pages from indexing
+Disallow: /terms
+Disallow: /privacy-policy
+Disallow: /404
+
+# Block any server-side files
+Disallow: /*.php$
+
+# Sitemap location
+Sitemap: https://rackseventech.co.uk/sitemap.xml
